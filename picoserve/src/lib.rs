@@ -697,14 +697,17 @@ impl<
     ShutdownSignal: Future<Output = (ShutdownReason, embassy_time::Duration)>,
 > Server<'_, EmbassyRuntime, time::EmbassyTimer, P, ShutdownSignal>
 {
-    /// Listen for incoming connections, and serve requests read from the connection.
+    /// Accept connections from `listener`, and serve requests read from the connection.
     ///
-    /// This will serve at most 1 connection at a time, so you will typically have multiple tasks running `listen_and_serve`.
+    /// This will serve at most 1 connection at a time. On embassy-net's xarxa stack a
+    /// listener is the port's one queue of connection attempts, and taking one needs
+    /// `&mut`: to serve several connections at once, share one listener between tasks
+    /// (behind a mutex, say) and call [`serve`](Self::serve) on the sockets they accept.
     pub async fn listen_and_serve(
         self,
         task_id: impl LogDisplay,
         stack: embassy_net::Stack<'_>,
-        port: u16,
+        listener: &mut embassy_net::tcp::TcpListener<'_>,
         tcp_rx_buffer: &mut [u8],
         tcp_tx_buffer: &mut [u8],
     ) -> ShutdownReason {
@@ -721,12 +724,23 @@ impl<
 
         loop {
             let mut socket = match futures::select_either(shutdown_signal.as_mut(), async {
+                log_info!(
+                    "{}: Listening on TCP:{}...",
+                    task_id,
+                    listener.local_addr().port
+                );
+
+                let token = listener.accept().await?;
+
+                // Dropping the token when the stack has no free socket is safe: the client
+                // retransmits its SYN and the attempt is queued again. Creating the socket
+                // here after accept() allows the loop to await the next connection attempt
+                // instead of spinning.
                 let mut socket =
-                    embassy_net::tcp::TcpSocket::new(stack, tcp_rx_buffer, tcp_tx_buffer);
+                    embassy_net::tcp::TcpSocket::new(stack, tcp_rx_buffer, tcp_tx_buffer)
+                        .map_err(|_| embassy_net::tcp::AcceptError::InvalidState)?;
 
-                log_info!("{}: Listening on TCP:{}...", task_id, port);
-
-                socket.accept(port).await.map(|()| socket)
+                socket.accept(token).await.map(|()| socket)
             })
             .await
             {
@@ -738,7 +752,7 @@ impl<
                 futures::Either::Second(Ok(socket)) => socket,
             };
 
-            let remote_endpoint = socket.remote_endpoint();
+            let remote_endpoint = socket.remote_addr();
 
             log_info!(
                 "{}: Received connection from {:?}",
