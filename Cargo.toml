@@ -44,7 +44,7 @@ tokio = { version = "1.53.1", features = ["rt", "io-util", "net", "time", "macro
 
 # embassy-net on embassy main, on xarxa: every embassy crate at one revision.
 [patch.crates-io]
-embassy-net = { git = "https://github.com/embassy-rs/embassy", rev = "1c5f29e0256d1853daeb1de866d53489614d3a6f" }
-embassy-sync = { git = "https://github.com/embassy-rs/embassy", rev = "1c5f29e0256d1853daeb1de866d53489614d3a6f" }
-embassy-time = { git = "https://github.com/embassy-rs/embassy", rev = "1c5f29e0256d1853daeb1de866d53489614d3a6f" }
-embassy-time-driver = { git = "https://github.com/embassy-rs/embassy", rev = "1c5f29e0256d1853daeb1de866d53489614d3a6f" }
+embassy-net = { git = "https://github.com/embassy-rs/embassy", rev = "225bd631ec8edf3a6053a2aadd80b6ec5063e141" }
+embassy-sync = { git = "https://github.com/embassy-rs/embassy", rev = "225bd631ec8edf3a6053a2aadd80b6ec5063e141" }
+embassy-time = { git = "https://github.com/embassy-rs/embassy", rev = "225bd631ec8edf3a6053a2aadd80b6ec5063e141" }
+embassy-time-driver = { git = "https://github.com/embassy-rs/embassy", rev = "225bd631ec8edf3a6053a2aadd80b6ec5063e141" }
